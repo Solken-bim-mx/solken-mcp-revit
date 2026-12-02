@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.UI;
+using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using RevitMCPSDK.API.Base;
 
@@ -38,13 +38,14 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
                 _handler.SetExecutionParameters(code, executionParameters, transactionMode);
 
                 // 触发外部事件并等待完成
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(60000)) // 1分钟超时
                 {
                     return _handler.ResultInfo;
                 }
                 else
                 {
-                    throw new TimeoutException("代码执行超时");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "代码执行超时");
                 }
             }
             catch (Exception ex)

@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.UI;
+using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using RevitMCPCommandSet.Services;
 using RevitMCPSDK.API.Base;
@@ -44,13 +44,14 @@ namespace RevitMCPCommandSet.Commands
                 _handler.SetParameters(useLeader, tagTypeId);
 
                 // 触发外部事件并等待完成
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(10000))
                 {
                     return _handler.TaggingResults;
                 }
                 else
                 {
-                    throw new TimeoutException("标记墙操作超时");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "标记墙操作超时");
                 }
             }
             catch (Exception ex)

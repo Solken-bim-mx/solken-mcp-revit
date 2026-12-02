@@ -45,13 +45,14 @@ namespace RevitMCPCommandSet.Commands
                     if (includeTypeParameters.HasValue)
                         _handler.IncludeTypeParameters = includeTypeParameters.Value;
 
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(20000))
                     {
                         return _handler.Result;
                     }
                     else
                     {
-                        throw new TimeoutException("Lectura en lote de elementos agotó el tiempo de espera");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Lectura en lote de elementos agotó el tiempo de espera");
                     }
                 }
                 catch (Exception ex)

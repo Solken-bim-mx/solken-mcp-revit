@@ -135,16 +135,14 @@ namespace RevitMCPCommandSet.Services
                         continue;
 
                     string value = GetParameterValueAsString(param);
-
-                    if (string.IsNullOrWhiteSpace(value))
-                        continue;
-
                     string key = prefix + paramName;
 
                     // Evitar sobrescribir si ya existe una clave igual (ej. mismo nombre en instancia y tipo)
                     if (!target.ContainsKey(key))
                     {
-                        target[key] = value;
+                        // Ver comentario en GetElementByIdEventHandler.AddParameters
+                        // (2026-12-02): ya no se omiten los parámetros vacíos.
+                        target[key] = string.IsNullOrEmpty(value) ? "(vacío)" : value;
                     }
                 }
                 catch

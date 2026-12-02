@@ -28,13 +28,14 @@ namespace RevitMCPCommandSet.Commands.DataExtraction
                 _handler.SetParameters(categoryFilters, selectedElementsOnly);
 
                 // Execute and wait
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(120000)) // 120 second timeout for large projects
                 {
                     return _handler.ResultInfo;
                 }
                 else
                 {
-                    throw new TimeoutException("Material quantities calculation timed out");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Material quantities calculation timed out");
                 }
             }
             catch (Exception ex)

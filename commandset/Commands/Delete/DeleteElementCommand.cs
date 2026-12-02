@@ -34,6 +34,7 @@ namespace RevitMCPCommandSet.Commands.Delete
                     _handler.ElementIds = elementIds;
 
                     // 触发外部事件并等待完成
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(15000))
                     {
                         if (_handler.IsSuccess)
@@ -47,7 +48,7 @@ namespace RevitMCPCommandSet.Commands.Delete
                     }
                     else
                     {
-                        throw new TimeoutException("删除元素操作超时");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "删除元素操作超时");
                     }
                 }
                 catch (Exception ex)

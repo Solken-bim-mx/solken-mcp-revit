@@ -28,13 +28,14 @@ namespace RevitMCPCommandSet.Commands
                     throw new ArgumentNullException(nameof(query), "Parametros de consulta vacios");
 
                 _handler.SetParameters(query);
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(15000))
                 {
                     return _handler.Result;
                 }
                 else
                 {
-                    throw new TimeoutException("La lectura de tablas de planificación excedió el tiempo de espera");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "La lectura de tablas de planificación excedió el tiempo de espera");
                 }
             }
             catch (Exception ex)

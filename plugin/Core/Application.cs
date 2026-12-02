@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Autodesk.Revit.UI;
 using System.Reflection;
 using System.Windows.Media.Imaging;
@@ -11,6 +11,13 @@ namespace revit_mcp_plugin.Core
     {
         public Result OnStartup(UIControlledApplication application)
         {
+            // Debilidad #10 del FODA (2026-11-06): un dialogo modal abierto en
+            // Revit bloquea TODA la conexion MCP, no solo el comando en curso.
+            // Suscribirse aqui, al arranque, deja a ModalDialogWatcher listo
+            // para que los comandos de RevitMCPCommandSet puedan explicar un
+            // timeout en vez de reportarlo como generico.
+            ModalDialogWatcher.Subscribe(application);
+
             RibbonPanel mcpPanel = application.CreateRibbonPanel("Revit MCP Plugin");
 
             PushButtonData pushButtonData = new PushButtonData("ID_EXCMD_TOGGLE_REVIT_MCP", "Revit MCP\r\n Switch",

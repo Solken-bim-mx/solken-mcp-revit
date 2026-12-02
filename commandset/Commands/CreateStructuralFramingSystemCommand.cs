@@ -44,13 +44,14 @@ namespace RevitMCPCommandSet.Commands
                 _handler.SetParameters(data);
 
                 // Wait for completion with 15 second timeout (beam creation can be slower)
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(15000))
                 {
                     return _handler.Result;
                 }
                 else
                 {
-                    throw new TimeoutException("Beam system creation operation timed out");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Beam system creation operation timed out");
                 }
             }
             catch (Exception ex)

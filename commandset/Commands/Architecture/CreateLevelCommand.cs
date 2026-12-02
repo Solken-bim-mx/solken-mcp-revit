@@ -40,13 +40,14 @@ namespace RevitMCPCommandSet.Commands.Architecture
                 _handler.SetParameters(data);
 
                 // Trigger external event and wait for completion
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(15000)) // 15 second timeout
                 {
                     return _handler.Result;
                 }
                 else
                 {
-                    throw new TimeoutException("Create level operation timed out");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Create level operation timed out");
                 }
             }
             catch (Exception ex)

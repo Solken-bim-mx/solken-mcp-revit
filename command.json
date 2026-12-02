@@ -162,6 +162,11 @@
       "commandName": "list_family_types_with_instance_count",
       "description": "List family types in a category with how many placed instances each has, including 0 (orphan types)",
       "assemblyPath": "RevitMCPCommandSet.dll"
+    },
+    {
+      "commandName": "sync_with_central",
+      "description": "Save the model, or synchronize with central if it is a workshared model. Surgical/explicit-only write per Solken protocol -- never call routinely.",
+      "assemblyPath": "RevitMCPCommandSet.dll"
     }
   ]
 }

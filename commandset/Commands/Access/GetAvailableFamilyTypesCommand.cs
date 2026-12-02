@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.UI;
+using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using RevitMCPCommandSet.Services;
 using RevitMCPSDK.API.Base;
@@ -34,13 +34,14 @@ namespace RevitMCPCommandSet.Commands.Access
                     _handler.Limit = limit;
 
                     // 触发外部事件并等待完成，最多等待15秒
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(15000))
                     {
                         return _handler.ResultFamilyTypes;
                     }
                     else
                     {
-                        throw new TimeoutException("获取可用族类型超时");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "获取可用族类型超时");
                     }
                 }
                 catch (Exception ex)

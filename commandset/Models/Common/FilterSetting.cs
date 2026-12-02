@@ -63,7 +63,32 @@ namespace RevitMCPCommandSet.Models.Common
         /// 最大元素数量限制
         /// </summary>
         [JsonProperty("maxElements")]
-        public int MaxElements { get; set; } = 50; 
+        public int MaxElements { get; set; } = 50;
+
+        /// <summary>
+        /// Nombre del parámetro de instancia (o de tipo, si no existe a nivel
+        /// instancia) por el que filtrar, ej. "Eje contratrabe". Se evalúa
+        /// DESPUÉS de categoría/tipo/bbox, sobre cada elemento restante,
+        /// comparando su valor de texto contra ParameterFilterValue.
+        ///
+        /// Agregado 2026-12-02 (hallazgo del eje 6 A-G): no existía forma de
+        /// preguntar "elementos con tal parámetro = tal valor" sin traer todo
+        /// por categoría/tipo y adivinar ElementIds a mano -- ese barrido
+        /// falló repetidamente porque las instancias de un mismo tipo no
+        /// están en ElementIds contiguos.
+        /// </summary>
+        [JsonProperty("parameterFilterName")]
+        public string ParameterFilterName { get; set; } = null;
+
+        /// <summary>
+        /// Valor esperado del parámetro nombrado en ParameterFilterName.
+        /// Comparación EXACTA (no parcial, a diferencia del fallback de
+        /// nombre de tipo/familia), sin distinguir mayúsculas/minúsculas --
+        /// "Eje contratrabe"="6" no debe matchear "16". Requerido junto con
+        /// ParameterFilterName.
+        /// </summary>
+        [JsonProperty("parameterFilterValue")]
+        public string ParameterFilterValue { get; set; } = null;
         /// <summary>
         /// 验证过滤器设置的有效性，检查潜在的冲突
         /// </summary>
@@ -82,9 +107,17 @@ namespace RevitMCPCommandSet.Models.Common
             // 检查是否至少指定了一个过滤条件
             if (string.IsNullOrWhiteSpace(FilterCategory) &&
                 string.IsNullOrWhiteSpace(FilterElementType) &&
-                FilterFamilySymbolId <= 0)
+                FilterFamilySymbolId <= 0 &&
+                string.IsNullOrWhiteSpace(ParameterFilterName))
             {
-                errorMessage = "过滤设置无效: 必须至少指定一个过滤条件(类别、元素类型或族类型)";
+                errorMessage = "过滤设置无效: 必须至少指定一个过滤条件(类别、元素类型、族类型或parameterFilterName)";
+                return false;
+            }
+
+            // parameterFilterName y parameterFilterValue van juntos
+            if (!string.IsNullOrWhiteSpace(ParameterFilterName) && ParameterFilterValue == null)
+            {
+                errorMessage = "parameterFilterValue es obligatorio cuando se especifica parameterFilterName";
                 return false;
             }
 

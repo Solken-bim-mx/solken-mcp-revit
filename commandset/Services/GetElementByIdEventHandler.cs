@@ -134,15 +134,18 @@ namespace RevitMCPCommandSet.Services
                         continue;
 
                     string value = GetParameterValueAsString(param);
-
-                    if (string.IsNullOrWhiteSpace(value))
-                        continue;
-
                     string key = prefix + paramName;
 
                     if (!target.ContainsKey(key))
                     {
-                        target[key] = value;
+                        // 2026-12-02: antes se omitía por completo cualquier parámetro
+                        // sin valor (HasValue=false o texto vacío) -- eso impedía
+                        // distinguir "el parámetro no existe" de "existe pero está
+                        // vacío", y Solken terminaba adivinando nombres de parámetro a
+                        // ciegas (sesión del eje 6 A-G, 2026-12-02: 2 intentos fallidos
+                        // con nombres inventados antes de dar con los 4 reales, los 4
+                        // vacíos en ese momento). Ahora se incluye siempre, marcado.
+                        target[key] = string.IsNullOrEmpty(value) ? "(vacío)" : value;
                     }
                 }
                 catch

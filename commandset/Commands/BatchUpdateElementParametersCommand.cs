@@ -77,6 +77,7 @@ namespace RevitMCPCommandSet.Commands
 
                     // Más tiempo que las herramientas de un solo elemento: el lote
                     // puede tener muchos items.
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(30000))
                     {
                         return new
@@ -88,7 +89,7 @@ namespace RevitMCPCommandSet.Commands
                     }
                     else
                     {
-                        throw new TimeoutException("Escritura en lote agotó el tiempo de espera");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Escritura en lote agotó el tiempo de espera");
                     }
                 }
                 catch (Exception ex)

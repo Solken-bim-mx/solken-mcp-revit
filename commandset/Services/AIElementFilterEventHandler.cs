@@ -337,7 +337,60 @@ namespace RevitMCPCommandSet.Services
                 System.Diagnostics.Trace.WriteLine($"Filtro de nombre '{typeNameFallbackFilter}' aplicado: {elements.Count} elemento(s) coinciden.");
             }
 
+            // 5. Filtro por valor de parámetro (2026-12-02, ver FilterSetting.
+            // ParameterFilterName). Se evalúa en memoria, sobre lo que haya
+            // quedado tras categoría/tipo/bbox -- busca primero a nivel
+            // instancia y, si el elemento no tiene ese parámetro ahí, cae a
+            // nivel Tipo (mismo criterio que update_element_parameter level=
+            // "auto"). Comparación EXACTA, sin distinguir mayúsculas/minúsculas.
+            if (!string.IsNullOrWhiteSpace(settings.ParameterFilterName))
+            {
+                string nombreParam = settings.ParameterFilterName;
+                string valorEsperado = (settings.ParameterFilterValue ?? "").Trim();
+
+                elements = elements.Where(el => ParameterMatchesValue(doc, el, nombreParam, valorEsperado)).ToList();
+
+                appliedFilters.Add($"parámetro '{nombreParam}' = '{valorEsperado}'");
+                System.Diagnostics.Trace.WriteLine($"Filtro de parámetro '{nombreParam}'='{valorEsperado}' aplicado: {elements.Count} elemento(s) coinciden.");
+            }
+
             return elements;
+        }
+
+        /// <summary>
+        /// true si el parámetro (de instancia, o de Tipo si no existe en la
+        /// instancia) del elemento tiene exactamente el valor esperado,
+        /// comparando el texto formateado (AsValueString/AsString), sin
+        /// distinguir mayúsculas/minúsculas. Nunca lanza -- un parámetro
+        /// inexistente o ilegible simplemente no matchea.
+        /// </summary>
+        private static bool ParameterMatchesValue(Document doc, Element el, string parameterName, string expectedValue)
+        {
+            try
+            {
+                Parameter param = el.LookupParameter(parameterName);
+                if (param == null)
+                {
+                    ElementId typeId = el.GetTypeId();
+                    if (typeId != null && typeId != ElementId.InvalidElementId)
+                    {
+                        Element typeElement = doc.GetElement(typeId);
+                        param = typeElement?.LookupParameter(parameterName);
+                    }
+                }
+                if (param == null || !param.HasValue)
+                    return false;
+
+                string actual = param.StorageType == StorageType.String
+                    ? param.AsString()
+                    : (param.AsValueString() ?? param.AsString());
+
+                return string.Equals((actual ?? "").Trim(), expectedValue, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>

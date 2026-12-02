@@ -27,13 +27,14 @@ namespace RevitMCPCommandSet.Commands.DataExtraction
                 _handler.SetParameters(includeDetailedTypes);
 
                 // Execute and wait
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(120000)) // 120 second timeout for large models
                 {
                     return _handler.ResultInfo;
                 }
                 else
                 {
-                    throw new TimeoutException("Model statistics analysis timed out");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Model statistics analysis timed out");
                 }
             }
             catch (Exception ex)

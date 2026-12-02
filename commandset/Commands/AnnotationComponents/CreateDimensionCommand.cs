@@ -1,4 +1,4 @@
-﻿// 
+// 
 //                       RevitAPI-Solutions
 // Copyright (c) Duong Tran Quang (DTDucas) (baymax.contact@gmail.com)
 // 
@@ -70,9 +70,10 @@ public class CreateDimensionCommand : ExternalEventCommandBase
             _handler.SetParameters(dimensions);
 
             // Raise event and wait for completion
+            DateTime __raisedAtUtc = DateTime.UtcNow;
             if (RaiseAndWaitForCompletion(20000)) // 20 seconds timeout
                 return _handler.Result;
-            throw new TimeoutException("Dimension creation operation timed out");
+            throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Dimension creation operation timed out");
         }
         catch (Exception ex)
         {

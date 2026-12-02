@@ -32,13 +32,14 @@ namespace RevitMCPCommandSet.Commands.Test
 
                     _handler.Message = message;
 
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(15000))
                     {
                         return new { success = true, message = message };
                     }
                     else
                     {
-                        throw new TimeoutException("Say hello operation timed out");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Say hello operation timed out");
                     }
                 }
                 catch (Exception ex)

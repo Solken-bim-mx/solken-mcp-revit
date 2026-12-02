@@ -66,6 +66,14 @@ export function registerAIElementFilterTool(server: McpServer) {
           .number()
           .optional()
           .describe("The maximum number of elements to find in a single tool invocation. Default is 50. Values exceeding 50 are not recommended for performance reasons."),
+        parameterFilterName: z
+          .string()
+          .optional()
+          .describe("Name of an instance parameter (falls back to the type parameter if not found at instance level) to filter by, e.g. 'Eje contratrabe'. Evaluated AFTER category/type/bounding-box filters, against each remaining element. Must be used together with parameterFilterValue. Added 2026-12-02 so the AI can ask for 'elements where parameter X = value Y' directly, instead of sweeping every ElementId in a category by hand."),
+        parameterFilterValue: z
+          .string()
+          .optional()
+          .describe("Expected value of the parameter named in parameterFilterName. Comparison is EXACT (not partial, unlike the type/family name fallback match) and case-insensitive — e.g. 'Eje contratrabe'='6' will not match '16'. Required when parameterFilterName is set."),
       })
         .describe("Configuration parameters for the Revit element filter tool. These settings determine which elements will be selected from the Revit project based on various filtering criteria. Multiple filters can be combined to achieve precise element selection. All spatial coordinates should be provided in millimeters."),
     },

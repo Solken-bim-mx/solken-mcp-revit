@@ -42,13 +42,14 @@ namespace RevitMCPCommandSet.Commands.Access
                         _handler.IncludeTypeParameters = includeTypeParameters.Value;
 
                     // 触发外部事件并等待完成
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(15000))
                     {
                         return _handler.Result;
                     }
                     else
                     {
-                        throw new TimeoutException("Lectura de elemento por ElementId agotó el tiempo de espera");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Lectura de elemento por ElementId agotó el tiempo de espera");
                     }
                 }
                 catch (Exception ex)

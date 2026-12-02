@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.UI;
+using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using RevitMCPSDK.API.Base;
 using RevitMCPCommandSet.Services;
@@ -64,13 +64,14 @@ namespace RevitMCPCommandSet.Commands
                 _handler.SetParameters(categoryName, parameterName, useGradient, customColors);
 
                 // Trigger external event and wait for completion
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(20000)) // 20 second timeout
                 {
                     return _handler.ColoringResults;
                 }
                 else
                 {
-                    throw new TimeoutException("Color splash operation timed out");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Color splash operation timed out");
                 }
             }
             catch (Exception ex)

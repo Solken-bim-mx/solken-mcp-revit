@@ -38,6 +38,7 @@ namespace RevitMCPCommandSet.Commands
                     _handler.CategoryName = categoryName;
                     _handler.NameContains = data?["nameContains"]?.Value<string>();
 
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(15000))
                     {
                         if (_handler.ErrorMessage != null)
@@ -48,7 +49,7 @@ namespace RevitMCPCommandSet.Commands
                     }
                     else
                     {
-                        throw new TimeoutException("Listado de tipos con conteo agotó el tiempo de espera");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Listado de tipos con conteo agotó el tiempo de espera");
                     }
                 }
                 catch (Exception ex)

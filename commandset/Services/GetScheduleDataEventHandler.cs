@@ -15,20 +15,52 @@ namespace RevitMCPCommandSet.Services
     /// vía ViewSchedule.GetTableData(), sin necesitar que la tabla esté
     /// activa en pantalla ni que el usuario cambie de vista.
     ///
-    /// LIMITACIÓN CONOCIDA, sin resolver (investigado 2026-11-02): en filas
-    /// de instancia individual (no fusionadas), las columnas de parámetro
-    /// COMPARTIDO (Clave OPUS, Avance, Estado, Frente, Intersección,
-    /// Resistencia, Nivel) devuelven "" pese a que Revit sí muestra su texto
-    /// en pantalla -- confirmado comparando contra una captura real. Los
-    /// campos nativos/calculados (Volumen, Acero) siempre funcionan. Se
-    /// descartaron dos hipótesis: (a) caché de tabla sin refrescar --
-    /// ViewSchedule.RefreshData() no cambia el resultado (se deja la llamada
-    /// de todos modos, es inofensiva); (b) la tabla necesita ser la vista
-    /// activa -- forzar UIDocument.ActiveView tampoco cambió el resultado
-    /// (se descartó ese intento por completo, generaba parpadeo visual sin
-    /// beneficio). Pendiente: investigar si hace falta resolver el valor vía
-    /// el parámetro real de la celda (algo como GetCellParamId) en vez de
-    /// GetCellText puro.
+    /// LIMITACIÓN CONOCIDA, RESUELTA 2026-11-06: en filas de instancia
+    /// individual (no fusionadas), las columnas de parámetro COMPARTIDO
+    /// (Clave OPUS, Avance, Estado, Frente, Intersección, Resistencia,
+    /// Nivel) devolvían "" pese a que Revit sí muestra su texto en pantalla.
+    /// Causa raíz real, confirmada contra la documentación oficial de la API
+    /// (revitapidocs.com): TableSectionData.GetCellText(row, col) SOLO
+    /// devuelve texto si el tipo de celda es CellType.Text,
+    /// CellType.ParameterText o CellType.CustomField -- para cualquier otro
+    /// tipo, la API devuelve "" por diseño, no por un problema de caché.
+    /// Las dos hipótesis descartadas en la investigación previa (caché sin
+    /// refrescar, tabla no activa) nunca iban a arreglar esto porque el
+    /// problema no era de refresco ni de visibilidad.
+    ///
+    /// El propio método trae la solución documentada en sus "Remarks":
+    /// "For standard view schedules, to read the formatted text of the cell
+    /// regardless of cell type, use GetCellText(SectionType, Int32, Int32)."
+    /// Ese es un método de TableView (clase base de ViewSchedule), no de
+    /// TableSectionData -- se invoca como schedule.GetCellText(sectionType,
+    /// row, col) y sí resuelve el texto sin importar el CellType real.
+    ///
+    /// DOS HALLAZGOS ADICIONALES, RESUELTOS 2026-11-06, visibles recién
+    /// ahora que el fix de arriba deja leer datos reales de instancia:
+    ///
+    /// 1) Encabezados incorrectos: la sección Header de TableData normalmente
+    ///    solo contiene el TÍTULO de la tabla (una celda fusionada en todo
+    ///    el ancho) -- leerla como si fueran nombres de columna repetía el
+    ///    título en cada posición. Los nombres de columna reales viven en
+    ///    ScheduleField.ColumnHeading, vía schedule.Definition -- se leen de
+    ///    ahí directamente, sin pasar por ninguna celda de tabla.
+    ///
+    /// 2) Filas de total/pie de grupo mezcladas con filas de instancia:
+    ///    primer intento (descartado tras prueba real) -- se asumió que Revit
+    ///    representa una fila de total como una sola celda fusionada en todo
+    ///    el ancho; GetMergedCell(fila, 0) nunca marcó esas filas como
+    ///    fusionadas, así que esa hipótesis era incorrecta. Prueba en vivo
+    ///    contra la tabla real mostró el patrón correcto: en la fila de total
+    ///    de un grupo, TODAS las columnas de texto quedan en el mismo valor
+    ///    (el conteo de elementos del grupo, p.ej. "2"), mientras la columna
+    ///    numérica (Volumen) sí trae la suma real del grupo -- son celdas
+    ///    independientes, no una sola celda fusionada. Se detecta por
+    ///    heurística: si todas las columnas de texto (todas menos la
+    ///    última, que se asume numérica/cantidad) comparten el mismo valor
+    ///    no vacío, se marca RowIsTotalBanner=true. No es infalible (una
+    ///    fila de instancia real con columnas de texto coincidentes por
+    ///    casualidad podría marcarse igual), pero es el criterio disponible
+    ///    sin exponer la estructura de agrupación completa del esquema.
     ///
     /// Complementa get_project_views: esa herramienta enumera QUÉ tablas
     /// existen; esta lee su CONTENIDO real (filas de cantidades).
@@ -95,29 +127,32 @@ namespace RevitMCPCommandSet.Services
 
                         TableData tableData = schedule.GetTableData();
 
-                        // La sección Header suele traer los nombres de columna
-                        // tal como se ven en Revit. No todas las tablas tienen
-                        // una sección Header separada -- si no existe, se
-                        // continúa sin encabezados (no es un error).
+                        // Encabezados: se leen de ScheduleField.ColumnHeading
+                        // (schedule.Definition), NO de la sección Header de
+                        // la tabla renderizada -- esa sección normalmente solo
+                        // trae el título (ver comentario de la clase, hallazgo
+                        // 2026-11-06). Se respeta el orden de columnas visible
+                        // (se saltan los campos ocultos, que no generan
+                        // columna en el cuerpo).
                         if (query.IncludeHeaders)
                         {
                             try
                             {
-                                TableSectionData headerSection =
-                                    tableData.GetSectionData(SectionType.Header);
-                                if (headerSection != null && headerSection.NumberOfRows > 0)
+                                ScheduleDefinition definition = schedule.Definition;
+                                IList<ScheduleFieldId> fieldOrder = definition.GetFieldOrder();
+                                foreach (ScheduleFieldId fieldId in fieldOrder)
                                 {
-                                    int lastHeaderRow = headerSection.NumberOfRows - 1;
-                                    for (int c = 0; c < headerSection.NumberOfColumns; c++)
-                                    {
-                                        itemResult.Headers.Add(
-                                            headerSection.GetCellText(lastHeaderRow, c));
-                                    }
+                                    ScheduleField field = definition.GetField(fieldId);
+                                    if (field == null || field.IsHidden) continue;
+
+                                    string heading = field.ColumnHeading;
+                                    itemResult.Headers.Add(
+                                        string.IsNullOrEmpty(heading) ? field.GetName() : heading);
                                 }
                             }
                             catch
                             {
-                                // Sin sección Header separada -- se omite,
+                                // Sin definición de campos accesible -- se omite,
                                 // no es un error de la consulta.
                             }
                         }
@@ -131,24 +166,34 @@ namespace RevitMCPCommandSet.Services
                                 ? Math.Min(query.MaxRows.Value, bodySection.NumberOfRows)
                                 : bodySection.NumberOfRows;
 
-                            // Bug real encontrado 2026-10-29/30 y arreglado 2026-11-02:
-                            // en tablas con celdas fusionadas (filas de grupo por
-                            // tipo/categoría), GetCellText(r, c) solo devuelve texto
-                            // en la celda superior-izquierda de cada grupo fusionado
-                            // -- el resto de las celdas del mismo grupo devuelven "",
-                            // aunque visualmente en Revit se vea el texto repetido/
-                            // heredado en todas ellas. Esto hacía que TODAS las
-                            // columnas de texto (Avance, Estado, Clave OPUS, etc.)
-                            // salieran vacías en tablas agrupadas, dejando solo la
-                            // columna numérica de cantidad/volumen legible.
+                            // Bug de celdas fusionadas (arreglado 2026-11-02) +
+                            // bug de CellType en filas de instancia individual
+                            // (arreglado 2026-11-06, ver comentario de la clase)
+                            // -- ambos resueltos en GetEffectiveCellText.
                             for (int r = 0; r < rowLimit; r++)
                             {
                                 var row = new List<string>();
                                 for (int c = 0; c < bodySection.NumberOfColumns; c++)
                                 {
-                                    row.Add(GetEffectiveCellText(bodySection, r, c));
+                                    row.Add(GetEffectiveCellText(
+                                        schedule, bodySection, SectionType.Body, r, c));
                                 }
+
+                                // Fila que duplica literalmente los encabezados
+                                // (observado en vivo 2026-11-06: algunas tablas
+                                // repiten los nombres de columna como primera
+                                // fila del cuerpo, además de los encabezados ya
+                                // leídos arriba vía ScheduleField.ColumnHeading)
+                                // -- se omite para no duplicarla como si fuera
+                                // una fila de instancia.
+                                if (query.IncludeHeaders && itemResult.Headers.Count > 0 &&
+                                    RowEqualsHeaders(row, itemResult.Headers))
+                                {
+                                    continue;
+                                }
+
                                 itemResult.Rows.Add(row);
+                                itemResult.RowIsTotalBanner.Add(LooksLikeTotalRow(row));
                             }
                         }
 
@@ -187,27 +232,99 @@ namespace RevitMCPCommandSet.Services
         }
 
         /// <summary>
-        /// Lee el texto real de una celda, redirigiendo a la celda
-        /// superior-izquierda de su grupo si está fusionada.
-        /// TableSectionData.GetMergedCell(row, col) devuelve DIRECTAMENTE la
-        /// región fusionada que contiene esa celda (Top/Bottom/Left/Right) --
-        /// para una celda no fusionada, la región es ella misma (Top==Bottom==row,
-        /// Left==Right==col), así que llamar siempre a GetCellText(merged.Top,
-        /// merged.Left) es correcto en ambos casos sin necesitar una rama aparte.
+        /// Lee el texto real de una celda, resolviendo dos problemas a la vez:
+        ///
+        /// 1) Celdas fusionadas (filas de grupo/banner): se redirige a la
+        ///    celda superior-izquierda del grupo vía
+        ///    TableSectionData.GetMergedCell(row, col) -- para una celda no
+        ///    fusionada, la región es ella misma, así que esta redirección es
+        ///    correcta en ambos casos sin necesitar una rama aparte.
+        ///
+        /// 2) Celdas de instancia individual con CellType distinto de Text/
+        ///    ParameterText/CustomField (el caso que antes devolvía "" para
+        ///    columnas de parámetro compartido): en vez de
+        ///    TableSectionData.GetCellText(row, col) -- limitado a esos 3
+        ///    tipos por diseño de la API -- se usa
+        ///    ViewSchedule.GetCellText(SectionType, row, col), documentado
+        ///    por Autodesk como la forma correcta de leer "el texto formateado
+        ///    de la celda sin importar su tipo" en una vista de planificación
+        ///    estándar.
         /// </summary>
-        private static string GetEffectiveCellText(TableSectionData section, int row, int col)
+        private static string GetEffectiveCellText(
+            ViewSchedule schedule, TableSectionData section, SectionType sectionType,
+            int row, int col)
         {
+            int effectiveRow = row;
+            int effectiveCol = col;
+
             try
             {
                 TableMergedCell merged = section.GetMergedCell(row, col);
-                return section.GetCellText(merged.Top, merged.Left);
+                effectiveRow = merged.Top;
+                effectiveCol = merged.Left;
             }
             catch
             {
-                // Si la API de fusión falla por algún motivo, no perder la
-                // lectura entera -- caer al comportamiento anterior para esta celda.
-                return section.GetCellText(row, col);
+                // Si la API de fusión falla por algún motivo, seguimos con
+                // la celda original -- no perder la lectura entera por esto.
             }
+
+            try
+            {
+                return schedule.GetCellText(sectionType, effectiveRow, effectiveCol);
+            }
+            catch
+            {
+                // Último recurso: el método anterior, por si GetCellText de
+                // ViewSchedule no aplica a este tipo de sección en particular.
+                return section.GetCellText(effectiveRow, effectiveCol);
+            }
+        }
+
+        /// <summary>
+        /// True si "row" tiene el mismo texto, columna por columna, que
+        /// "headers" -- usado para descartar una fila del cuerpo que resultó
+        /// ser una repetición de los encabezados (ver comentario de la clase,
+        /// hallazgo 2026-11-06).
+        /// </summary>
+        private static bool RowEqualsHeaders(List<string> row, List<string> headers)
+        {
+            if (row.Count != headers.Count) return false;
+            for (int i = 0; i < row.Count; i++)
+            {
+                if (!string.Equals(row[i], headers[i], StringComparison.Ordinal))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Heurística para detectar una fila de total/pie de grupo (ver
+        /// comentario de la clase, hallazgo 2026-11-06): se asume que la
+        /// última columna es numérica/cantidad (p.ej. Volumen) y se excluye;
+        /// si todas las columnas restantes comparten el mismo valor no vacío,
+        /// es señal de una fila de total, no de instancia real.
+        /// </summary>
+        private static bool LooksLikeTotalRow(List<string> row)
+        {
+            if (row.Count < 2) return false;
+
+            string firstValue = null;
+            for (int i = 0; i < row.Count - 1; i++)
+            {
+                string value = row[i];
+                if (string.IsNullOrEmpty(value)) return false;
+
+                if (firstValue == null)
+                {
+                    firstValue = value;
+                }
+                else if (!string.Equals(value, firstValue, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+            return firstValue != null;
         }
 
         public bool WaitForCompletion(int timeoutMilliseconds = 10000)

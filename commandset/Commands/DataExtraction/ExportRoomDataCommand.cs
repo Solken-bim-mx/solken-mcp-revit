@@ -28,13 +28,14 @@ namespace RevitMCPCommandSet.Commands.DataExtraction
                 _handler.SetParameters(includeUnplacedRooms, includeNotEnclosedRooms);
 
                 // Execute and wait
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(60000)) // 60 second timeout
                 {
                     return _handler.ResultInfo;
                 }
                 else
                 {
-                    throw new TimeoutException("Export room data operation timed out");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Export room data operation timed out");
                 }
             }
             catch (Exception ex)

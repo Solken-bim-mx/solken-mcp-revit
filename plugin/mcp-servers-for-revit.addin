@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RevitAddIns>
   <AddIn Type="Application">
-    <Name>mcp-servers-for-revit</Name>
+    <Name>solken-mcp-revit</Name>
     <Assembly>revit_mcp_plugin/RevitMCPPlugin.dll</Assembly>
     <FullClassName>revit_mcp_plugin.Core.Application</FullClassName>
-    <ClientId>090A4C8C-61DC-426D-87DF-E4BAE0F80EC1</ClientId>
-    <VendorId>mcp-servers-for-revit</VendorId>
-    <VendorDescription>https://github.com/mcp-servers-for-revit/mcp-servers-for-revit</VendorDescription>
+    <ClientId>597745FB-04C9-494B-BB55-A308C2038DC0</ClientId>
+    <VendorId>solken-bim</VendorId>
+    <VendorDescription>https://github.com/Solken-bim-mx/solken-mcp-revit</VendorDescription>
   </AddIn>
 </RevitAddIns>

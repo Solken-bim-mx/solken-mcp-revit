@@ -1,4 +1,4 @@
-﻿using Autodesk.Revit.UI;
+using Autodesk.Revit.UI;
 using Newtonsoft.Json.Linq;
 using RevitMCPCommandSet.Services;
 using RevitMCPSDK.API.Base;
@@ -25,13 +25,14 @@ namespace RevitMCPCommandSet.Commands.Access
         public override object Execute(JObject parameters, string requestId)
         {
             // 触发外部事件并等待完成
+            DateTime __raisedAtUtc = DateTime.UtcNow;
             if (RaiseAndWaitForCompletion(10000)) // 10秒超时
             {
                 return _handler.ResultInfo;
             }
             else
             {
-                throw new TimeoutException("获取信息超时");
+                throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "获取信息超时");
             }
         }
     }

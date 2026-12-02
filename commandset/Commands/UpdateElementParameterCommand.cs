@@ -72,13 +72,14 @@ namespace RevitMCPCommandSet.Commands
                     if (!string.IsNullOrWhiteSpace(unit))
                         _handler.Unit = unit;
 
+                    DateTime __raisedAtUtc = DateTime.UtcNow;
                     if (RaiseAndWaitForCompletion(15000))
                     {
                         return _handler.Result;
                     }
                     else
                     {
-                        throw new TimeoutException("Escritura de parámetro agotó el tiempo de espera");
+                        throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "Escritura de parámetro agotó el tiempo de espera");
                     }
                 }
                 catch (Exception ex)

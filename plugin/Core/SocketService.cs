@@ -289,6 +289,11 @@ namespace revit_mcp_plugin.Core
                 {
                     object result = command.Execute(request.GetParamsObject(), request.Id);
 
+                    // Debilidad #10 (2026-11-06): un Execute() exitoso confirma que
+                    // el hilo de Revit esta respondiendo, asi que cualquier dialogo
+                    // modal "visto hace poco" ya no puede seguir bloqueando nada.
+                    ModalDialogWatcher.ClearLastDialog();
+
                     return CreateSuccessResponse(request.Id, result);
                 }
                 catch (Exception ex)

@@ -34,13 +34,14 @@ namespace RevitMCPCommandSet.Commands
 
                 _handler.SetParameters(query);
 
+                DateTime __raisedAtUtc = DateTime.UtcNow;
                 if (RaiseAndWaitForCompletion(15000))
                 {
                     return _handler.Result;
                 }
                 else
                 {
-                    throw new TimeoutException("La consulta de armado por anfitrion excedio el tiempo de espera");
+                    throw new TimeoutException(RevitMCPCommandSet.Services.ModalDialogAwareness.DescribeIfBlocking(__raisedAtUtc) ?? "La consulta de armado por anfitrion excedio el tiempo de espera");
                 }
             }
             catch (Exception ex)
