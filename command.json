@@ -167,6 +167,11 @@
       "commandName": "sync_with_central",
       "description": "Save the model, or synchronize with central if it is a workshared model. Surgical/explicit-only write per Solken protocol -- never call routinely.",
       "assemblyPath": "RevitMCPCommandSet.dll"
+    },
+    {
+      "commandName": "create_parameter",
+      "description": "Create (or reuse) a shared parameter and bind it to one or more categories as an instance or type parameter. Schema-level write -- only when explicitly requested.",
+      "assemblyPath": "RevitMCPCommandSet.dll"
     }
   ]
 }
