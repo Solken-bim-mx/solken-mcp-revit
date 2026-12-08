@@ -172,6 +172,11 @@
       "commandName": "create_parameter",
       "description": "Create (or reuse) a shared parameter and bind it to one or more categories as an instance or type parameter. Schema-level write -- only when explicitly requested.",
       "assemblyPath": "RevitMCPCommandSet.dll"
+    },
+    {
+      "commandName": "delete_parameter",
+      "description": "Remove a project parameter's binding from the schema (Full mode), or narrow it to fewer categories (NarrowCategories mode). Schema-level write, irreversible via API -- only when explicitly requested and confirmed.",
+      "assemblyPath": "RevitMCPCommandSet.dll"
     }
   ]
 }
