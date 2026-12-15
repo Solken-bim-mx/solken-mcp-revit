@@ -203,10 +203,27 @@ public static class GeometryUtils
     {
         // Implement algorithm to calculate intersection
         // Simple method: use Revit API to find intersection
+#if REVIT2027_OR_GREATER
+        // Curve.Intersect(Curve, out IntersectionResultArray) fue eliminado en Revit 2027
+        // (quedo obsoleto en 2026 "puede eliminarse en una version posterior"; en 2027 ya
+        // no existe -- confirmado contra la documentacion oficial de Revit API). El
+        // reemplazo oficial es Curve.Intersect(Curve, CurveIntersectResultOption), que ya
+        // no usa 'out': regresa un CurveIntersectResult (IDisposable) con los puntos de
+        // overlap/interseccion via GetOverlaps().
+        using var result = line1.Intersect(line2, CurveIntersectResultOption.Detailed);
+        if (result.Result == SetComparisonResult.Overlap)
+        {
+            var overlaps = result.GetOverlaps();
+            if (overlaps.Count > 0)
+                return overlaps[0].Point;
+        }
+        return null;
+#else
         var results = new IntersectionResultArray();
         if (line1.Intersect(line2, out results) == SetComparisonResult.Overlap && results.Size > 0)
             return results.get_Item(0).XYZPoint;
         return null;
+#endif
     }
 
     /// <summary>
