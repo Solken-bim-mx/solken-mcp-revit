@@ -89,6 +89,7 @@ namespace RevitMCPCommandSet.Services
             }
             finally
             {
+                TaskCompleted = true;
                 _resetEvent.Set(); // 通知等待线程操作已完成
             }
         }
@@ -98,6 +99,8 @@ namespace RevitMCPCommandSet.Services
         /// </summary>
         /// <param name="timeoutMilliseconds">超时时间（毫秒）</param>
         /// <returns>操作是否在超时前完成</returns>
+        // Flag de diagnostico interno; satisface IWaitableExternalEventHandler.
+        public bool TaskCompleted { get; private set; }
         public bool WaitForCompletion(int timeoutMilliseconds = 10000)
         {
             _resetEvent.Reset();
@@ -1654,4 +1657,4 @@ namespace RevitMCPCommandSet.Services
 
 
 
-}
+}

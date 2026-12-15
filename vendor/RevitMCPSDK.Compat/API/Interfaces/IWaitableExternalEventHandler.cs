@@ -9,7 +9,15 @@ namespace RevitMCPSDK.API.Interfaces
     /// </summary>
     public interface IWaitableExternalEventHandler : IExternalEventHandler
     {
-        bool TaskCompleted { get; set; }
+        // Solo lectura: ningun llamador externo necesita ESCRIBIR este flag,
+        // solo leerlo (y ni eso -- hoy nada fuera del propio handler lo
+        // consulta). Declararlo con setter publico obligaba a los ~31
+        // handlers de commandset/Services a exponer un setter publico
+        // tambien, cuando la mayoria ya lo expone como `private set`
+        // (valido para satisfacer un miembro de interfaz get-only) o de
+        // plano no lo declaraba -- causa real de los 31 errores de
+        // compilacion documentados en README.md bajo R27.
+        bool TaskCompleted { get; }
 
         bool WaitForCompletion(int timeoutMilliseconds = 10000);
     }

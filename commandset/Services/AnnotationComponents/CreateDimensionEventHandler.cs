@@ -225,6 +225,7 @@ public class CreateDimensionEventHandler : IExternalEventHandler, IWaitableExter
         finally
         {
             // Mark as completed
+            TaskCompleted = true;
             _resetEvent.Set();
         }
     }
@@ -234,6 +235,8 @@ public class CreateDimensionEventHandler : IExternalEventHandler, IWaitableExter
     /// </summary>
     /// <param name="timeoutMilliseconds">Timeout in milliseconds</param>
     /// <returns>True if operation completed within timeout</returns>
+    // Flag de diagnostico interno; satisface IWaitableExternalEventHandler.
+    public bool TaskCompleted { get; private set; }
     public bool WaitForCompletion(int timeoutMilliseconds = 10000)
     {
         _resetEvent.Reset();

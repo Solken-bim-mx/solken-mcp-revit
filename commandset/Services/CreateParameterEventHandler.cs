@@ -177,6 +177,7 @@ namespace RevitMCPCommandSet.Services
             }
             finally
             {
+                TaskCompleted = true;
                 _resetEvent.Set();
             }
         }
@@ -268,6 +269,8 @@ namespace RevitMCPCommandSet.Services
             }
         }
 
+        // Flag de diagnostico interno; satisface IWaitableExternalEventHandler.
+        public bool TaskCompleted { get; private set; }
         public bool WaitForCompletion(int timeoutMilliseconds = 10000)
         {
             _resetEvent.Reset();
